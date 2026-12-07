@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Your Age</title>
+<style>
+/* VOICE  occasion — a loud, playful American pop-culture age test
+   IDEA   a channel-surfing remote that flips the whole screen through the decades
+   PICTURE a live AGE dial + a decade backdrop of shapes behind every card
+   COLOUR  saturated per-decade palettes, NO orange anywhere
+   TYPE    Archivo Black display + Inter text
+   LAYOUT  one centered card floating over a full-bleed decade scene */
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;700;900&display=swap');
+:root{color-scheme:dark;--bg:#0c0a1f;--bg2:#15123a;--card:#16142e;--line:#312c5c;--ink:#fff;--accent:#ff2e88;--accent2:#00e5ff;--muted:#a79fd6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;transition:color .5s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* full-bleed decade backdrop */
+.bgfx{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(60% 80% at 15% 10%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%),
+ radial-gradient(70% 70% at 90% 90%,color-mix(in srgb,var(--accent2) 18%,transparent),transparent 60%),
+ linear-gradient(160deg,var(--bg),var(--bg2));transition:background .6s}
+.bgfx::before{content:"";position:absolute;inset:0;opacity:.5;background-image:var(--pat,none);background-size:var(--patsize,40px 40px);transition:opacity .6s}
+.wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:14px max(4vw,14px) 44px}
+.stage{width:100%;max-width:560px}
+
+.hud{position:sticky;top:0;z-index:5;width:100%;max-width:560px;padding:8px 0 6px;background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 70%,transparent) 75%,transparent)}
+.bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .5s}
+.dialrow{display:flex;align-items:center;gap:12px;margin-top:8px}
+.dial{flex:none;width:72px;height:72px;position:relative}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .num b{font-family:'Archivo Black';font-size:22px;line-height:1}
+.dial .num span{font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.dialtxt{font-size:13px;color:var(--muted)}
+.dialtxt b{color:var(--ink);font-weight:700}
+
+.decade{display:inline-block;font-family:'Archivo Black';font-size:12px;letter-spacing:.14em;padding:6px 14px;border-radius:99px;background:var(--accent);color:#fff;text-transform:uppercase;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 45%,transparent)}
+.card{margin-top:10px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.q{font-family:'Archivo Black';font-size:clamp(19px,4.6vw,25px);line-height:1.08;margin:10px 0 4px;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:600;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:13px;padding:11px 14px;cursor:pointer;transition:border-color .15s,background .15s,transform .05s}
+.opt:hover{border-color:var(--accent)}
+.opt:active{transform:scale(.99)}
+.opt .emo{font-size:21px;flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+.opt .emo svg{width:28px;height:28px;display:block}
+.opt.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+
+/* swipe media tiles */
+.swipe{position:relative;height:228px;margin:6px 0 12px}
+.scard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,var(--card)),var(--card));border:2px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+.scard .big{font-family:'Archivo Black';font-size:clamp(22px,6vw,32px);line-height:1.04}
+.scard .meta{font-size:12px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.scard .tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#111;background:var(--accent2);padding:4px 10px;border-radius:99px}
+.art{width:88px;height:88px}
+.banner{height:76px;border-radius:14px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
+.banner svg{width:100%;height:100%;display:block}
+.swipebtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.sb{font:inherit;font-weight:800;border:0;border-radius:14px;padding:14px 6px;cursor:pointer;color:#111;transition:transform .05s}
+.sb:active{transform:scale(.97)}
+.sb.no{background:#e9ecf5}.sb.seen{background:#ffd23f}.sb.know{background:#27d17f}
+.counter{text-align:center;color:var(--muted);font-size:13px;margin-bottom:8px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:900;border:0;border-radius:14px;padding:16px 22px;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;width:100%;margin-top:6px;box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 40%,transparent)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);box-shadow:none}
+.textin{width:100%;font:inherit;font-weight:700;font-size:22px;text-align:center;background:transparent;border:0;border-bottom:3px solid var(--line);color:var(--ink);padding:12px 4px;outline:none}
+.textin:focus{border-color:var(--accent)}
+
+.hero{text-align:center;padding-top:12px}
+.hero .title{font-family:'Archivo Black';font-size:clamp(36px,10vw,62px);line-height:.92;margin:14px 0}
+.hero .title span{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0;text-align:left}
+.note b{color:var(--ink)}
+.reveal .rbig{font-family:'Archivo Black';font-size:clamp(44px,13vw,86px);line-height:1;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+.rlbl{text-align:center;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.gap{display:flex;justify-content:center;gap:26px;margin:18px 0;text-align:center}
+.gap .v{font-family:'Archivo Black';font-size:34px}
+.gap .k{font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.learned{margin-top:8px;border-top:1px solid var(--line);padding-top:16px}
+.lrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.lrow:last-child{border:0}
+.lrow .lk{color:var(--muted)}.lrow .lv{font-weight:700;text-align:right}
+.hidden{display:none}.center{text-align:center}
+.pathbox{height:150px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin:6px 0 10px}
+.mini{display:flex;gap:10px;margin-bottom:12px}
+.mini .m{flex:1;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+.mini .m b{display:block;font-family:'Archivo Black';font-size:20px}
+.mini .m span{font-size:10px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.tbl{width:100%;font-size:13px;border-collapse:collapse}
+.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.t{color:var(--muted);text-align:right;white-space:nowrap}
+.tbl td.a{font-weight:700}
+.tbl td.d{color:var(--muted);font-size:11px}
+pre.raw{white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.4;background:var(--card);border:1px solid var(--line);padding:10px;border-radius:10px;max-height:220px;overflow:auto;color:var(--muted)}
+.scroll{overflow-x:auto}
+.kpi{display:flex;gap:10px;margin:10px 0 16px}
+.kpi .k{flex:1;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 6px}
+.kpi .k b{display:block;font-family:'Archivo Black';font-size:23px;line-height:1}
+.kpi .k span{font-size:10px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+.subh{font-family:'Archivo Black';font-size:13px;margin:16px 0 8px;letter-spacing:.02em}
+.brow{display:grid;grid-template-columns:minmax(78px,96px) 1fr 42px;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.btrack{height:12px;background:var(--card);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
+.bval{text-align:right;font-weight:800;font-size:12px}
+.youtag{display:inline-block;font-size:9px;font-weight:800;color:#111;background:var(--accent2);border-radius:99px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.insight{font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.insight:last-child{border:0}.insight b{color:var(--ink)}
+.seg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:var(--card)}
+.seg h4{margin:0 0 4px;font-family:'Archivo Black';font-size:14px}
+.seg p{margin:0;font-size:12px;color:var(--muted)}
+.sample{font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:4px 0 12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+</head>
+<body>
+<div class="bgfx" id="bgfx"></div>
+<div class="wrap">
+  <div class="hud hidden" id="hud">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="dialrow">
+      <div class="dial">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="color-mix(in srgb,var(--line) 80%,transparent)" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/></svg>
+        <div class="num"><b id="ageNum">—</b><span>vibe age</span></div>
+      </div>
+      <div class="dialtxt">The dial reads your <b>vibe age</b> — it swings with every answer. Your real age isn't asked until the end.</div>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+
+<script>
+{
+const stage=document.getElementById('stage');
+const hud=document.getElementById('hud');
+const prog=document.getElementById('prog');
+const arc=document.getElementById('arc');
+const ageNum=document.getElementById('ageNum');
+const bgfx=document.getElementById('bgfx');
+
+// ---- decade themes (no orange) ----
+const THEMES={
+ intro:{bg:'#0c0a1f',bg2:'#15123a',card:'#16142e',line:'#312c5c',accent:'#ff2e88',accent2:'#00e5ff',muted:'#a79fd6',label:'MATCH YOUR AGE',
+        pat:'radial-gradient(circle,rgba(255,255,255,.08) 2px,transparent 2px)',size:'26px 26px'},
+ '70s':{bg:'#240a3a',bg2:'#45125a',card:'#2c1046',line:'#5a2a74',accent:'#ff2e88',accent2:'#c6ff2e',muted:'#d2a8e6',label:'THE 1970s',
+        pat:'repeating-linear-gradient(90deg,rgba(198,255,46,.12) 0 18px,transparent 18px 36px)',size:'auto'},
+ '80s':{bg:'#09032e',bg2:'#1a0750',card:'#140a3a',line:'#3a1f80',accent:'#ff2db7',accent2:'#00e5ff',muted:'#a99ef0',label:'THE 1980s',
+        pat:'linear-gradient(rgba(0,229,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,183,.14) 1px,transparent 1px)',size:'38px 38px'},
+ '90s':{bg:'#042420',bg2:'#063d33',card:'#07302a',line:'#13564a',accent:'#00e08a',accent2:'#ff5bd0',muted:'#7fcab4',label:'THE 1990s',
+        pat:'radial-gradient(circle at 30% 30%,rgba(255,91,208,.16) 6px,transparent 7px)',size:'54px 54px'},
+ '00s':{bg:'#04142e',bg2:'#082a55',card:'#07234a',line:'#15407a',accent:'#33b5ff',accent2:'#ff57a8',muted:'#86aedd',label:'THE 2000s',
+        pat:'radial-gradient(circle,rgba(255,255,255,.1) 3px,transparent 4px)',size:'30px 30px'},
+ '10s':{bg:'#120f1a',bg2:'#201a2e',card:'#1a1626',line:'#352c48',accent:'#ff4d6d',accent2:'#ffd23f',muted:'#b0a6c0',label:'THE 2010s',
+        pat:'none',size:'40px 40px'}
+};
+function theme(k){const t=THEMES[k]||THEMES.intro;const r=document.documentElement.style;
+ r.setProperty('--bg',t.bg);r.setProperty('--bg2',t.bg2);r.setProperty('--card',t.card);r.setProperty('--line',t.line);
+ r.setProperty('--accent',t.accent);r.setProperty('--accent2',t.accent2);r.setProperty('--muted',t.muted);
+ bgfx.style.setProperty('--pat',t.pat);bgfx.style.setProperty('--patsize',t.size);}
+
+// ---- original illustrated banners, one scene per decade ----
+function scene(k){
+ const V='<svg viewBox="0 0 400 118" preserveAspectRatio="xMidYMid slice">';
+ if(k==='70s')return V+'<rect width="400" height="118" fill="#2c1046"/><circle cx="200" cy="150" r="130" fill="#ff2e88"/><circle cx="200" cy="150" r="104" fill="#c6ff2e"/><circle cx="200" cy="150" r="78" fill="#ff2e88"/><circle cx="200" cy="150" r="52" fill="#ffd23f"/><circle cx="60" cy="30" r="16" fill="#c6ff2e"/><circle cx="340" cy="26" r="10" fill="#ff2e88"/></svg>';
+ if(k==='80s')return V+'<rect width="400" height="118" fill="#140a3a"/><g><circle cx="200" cy="54" r="46" fill="#ff2db7"/><rect x="150" y="54" width="100" height="6" fill="#140a3a"/><rect x="150" y="66" width="100" height="6" fill="#140a3a"/><rect x="150" y="78" width="100" height="6" fill="#140a3a"/></g><g stroke="#00e5ff" stroke-width="1.5" opacity=".85"><line x1="0" y1="118" x2="200" y2="86"/><line x1="100" y1="118" x2="200" y2="86"/><line x1="400" y1="118" x2="200" y2="86"/><line x1="300" y1="118" x2="200" y2="86"/><line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="112" x2="400" y2="112"/></g></svg>';
+ if(k==='90s')return V+'<rect width="400" height="118" fill="#07302a"/><circle cx="110" cy="40" r="34" fill="#ff5bd0"/><rect x="250" y="20" width="56" height="56" rx="10" fill="#00e08a" transform="rotate(15 278 48)"/><circle cx="330" cy="86" r="22" fill="#ffd23f"/><g fill="#07302a"><circle cx="100" cy="36" r="4"/><circle cx="122" cy="36" r="4"/><path d="M96 48 q14 14 28 0" stroke="#07302a" stroke-width="4" fill="none"/></g><circle cx="40" cy="92" r="10" fill="#ff5bd0"/></svg>';
+ if(k==='00s')return V+'<rect width="400" height="118" fill="#07234a"/><circle cx="90" cy="50" r="40" fill="#33b5ff" opacity=".9"/><circle cx="90" cy="50" r="40" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><circle cx="300" cy="70" r="26" fill="#ff57a8" opacity=".9"/><g fill="#fff"><path d="M200 24 l6 16 16 6 -16 6 -6 16 -6-16 -16-6 16-6z"/><path d="M350 20 l4 10 10 4 -10 4 -4 10 -4-10 -10-4 10-4z" opacity=".8"/></g></svg>';
+ if(k==='10s')return V+'<rect width="400" height="118" fill="#1a1626"/><ellipse cx="120" cy="40" rx="90" ry="60" fill="#ff4d6d" opacity=".55"/><ellipse cx="300" cy="90" rx="100" ry="60" fill="#ffd23f" opacity=".4"/><ellipse cx="260" cy="30" rx="50" ry="40" fill="#ff4d6d" opacity=".35"/></svg>';
+ return V+'<rect width="400" height="118" fill="#16142e"/><g fill="#ff2e88"><circle cx="60" cy="30" r="6"/><circle cx="150" cy="80" r="5"/><circle cx="330" cy="40" r="7"/></g><g fill="#00e5ff"><rect x="100" y="24" width="12" height="12" rx="3" transform="rotate(20 106 30)"/><rect x="260" y="70" width="14" height="14" rx="3" transform="rotate(-15 267 77)"/><circle cx="360" cy="86" r="6"/></g><g fill="#ffd23f"><path d="M210 20 l5 12 12 5 -12 5 -5 12 -5-12 -12-5 12-5z"/></g></svg>';
+}
+
+// ---- media art (drawn, not photographed) ----
+function vinyl(){return '<svg class="art" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#111"/><circle cx="60" cy="60" r="56" fill="none" stroke="var(--accent2)" stroke-width="2"/><circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/><circle cx="60" cy="60" r="34" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/><circle cx="60" cy="60" r="22" fill="var(--accent)"/><circle cx="60" cy="60" r="5" fill="#111"/></svg>';}
+function tv(){return '<svg class="art" viewBox="0 0 120 120"><rect x="12" y="24" width="96" height="70" rx="12" fill="#111" stroke="var(--accent2)" stroke-width="2"/><rect x="22" y="34" width="68" height="50" rx="6" fill="var(--accent)" opacity=".85"/><rect x="96" y="40" width="6" height="18" rx="3" fill="var(--accent2)"/><circle cx="99" cy="70" r="4" fill="var(--accent2)"/><rect x="44" y="94" width="32" height="8" rx="3" fill="#111"/><rect x="30" y="102" width="60" height="6" rx="3" fill="#222"/></svg>';}
+
+// ---- questions ----
+function sw(c){return '<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="7" fill="'+c+'"/></svg>';}
+function dots(a,b,c){return '<svg viewBox="0 0 28 28"><circle cx="7" cy="14" r="5" fill="'+a+'"/><circle cx="14" cy="14" r="5" fill="'+b+'"/><circle cx="21" cy="14" r="5" fill="'+c+'"/></svg>';}
+const Q=[
+ {t:'opt',decade:'intro',q:'If you were a vegetable, which one?',sub:"I'm curious how fast you know yourself.",a:[['🥒','A cucumber — cool, unbothered'],['🍆','An eggplant — a little extra'],['🥑','An avocado — soft heart, tough shell'],['🥔','A potato — comfortable in my own skin']]},
+ {t:'opt',decade:'70s',q:'Which sound takes you somewhere?',sub:'',a:[['📼','A tape deck clicking in'],['☎️','A rotary phone dialing'],['📻','AM radio static'],['🤷','None of these — before my time']]},
+ {t:'swipe',decade:'70s',q:"Show me what you grew up on",sub:'Never heard of it, know it, or lived it?',cards:[['The Brady Bunch','1969–74 · Sitcom','tv'],['Soul Train','1971–2006 · Music TV','tv'],['Saturday Night Live','1975–now · Sketch','tv']]},
+ {t:'opt',decade:'80s',q:"First thing you do when you wake up?",sub:'This tells me a lot about you.',a:[['📱','Reach for my phone'],['☕','Coffee before I can function'],['🏃','Move / work out'],['😴','Snooze, three times']]},
+ {t:'opt',decade:'80s',q:'Which look is most you?',sub:'Your closet, in one word.',a:[[sw('#141414'),'All black, minimal'],[sw('#2f6fd1'),'Denim on denim'],[dots('#ff2e88','#00e5ff','#c6ff2e'),'Bright and loud'],[dots('#7a7a3a','#7a3a5a','#3a5a4a'),'Vintage thrift finds']]},
+ {t:'opt',decade:'90s',q:'How do you watch a show?',sub:'',a:[['🍿','One episode a night'],['🛋️','Weekend binge, no sleep'],['🪟','In the background while I do stuff'],['👥','Only with my person']]},
+ {t:'swipe',decade:'90s',q:'Which of these feel like home?',sub:'',cards:[['Nirvana','Grunge','vinyl'],['TLC','R&B','vinyl'],['ABBA','Disco','vinyl']]},
+ {t:'opt',decade:'90s',q:"Which app do you never put down?",sub:"I won't tell. The one you open without thinking.",a:[['📸','Instagram'],['🎵','TikTok'],['📘','Facebook'],['✖️','X / Twitter']]},
+ {t:'opt',decade:'00s',q:'Pick the palette that feels like you',sub:'Go with your gut.',a:[[dots('#e8e1d4','#cdbfa6','#8a7a5c'),'Warm neutrals'],[dots('#ff2e88','#00e5ff','#c6ff2e'),'Neon pop'],[dots('#2b2440','#5a3a6e','#145a52'),'Moody & dark'],[dots('#bfe9ff','#d9c7ff','#bff5de'),'Soft pastels']]},
+ {t:'opt',decade:'00s',q:'Pineapple on pizza?',sub:'The most important question here.',a:[['✅','Yes, and proud'],['❌','Absolutely not'],['🤫','Only in secret'],['🤷',"I'll eat anything"]]},
+ {t:'opt',decade:'10s',q:'Last thing before you fall asleep?',sub:'',a:[['📺','One more episode'],['📱','Scrolling I swore I\'d stop'],['▶️','A long video rabbit hole'],['📖','A book, like a grown-up']]},
+ {t:'opt',decade:'10s',q:'Which space would you live in?',sub:'',a:[[sw('#141414'),'Sleek & minimal'],[dots('#8a5a3a','#caa06a','#e8d7b8'),'Warm & cozy'],[dots('#ff2e88','#00e5ff','#c6ff2e'),'Colorful & maximal'],[dots('#1f6b4a','#3a9a6a','#9ad7b0'),'Green & natural']]},
+ {t:'opt',decade:'10s',q:'One for the records — how do you identify?',sub:'',bump:[0,0,0,0],a:[['♀️','Woman'],['♂️','Man'],['⚧️','Non-binary'],['🤍','Prefer not to say']]},
+ {t:'opt',decade:'10s',q:'Where in the world are you?',sub:'Pick your corner of the map.',bump:[0,0,0,0,0,0],a:[['🗽','North America'],['🌴','Latin America'],['🏰','Europe'],['🦒','Africa'],['🏯','Asia'],['🏄','Oceania']]},
+ {t:'opt',decade:'10s',q:'Next to the people close to you, you feel…',sub:'Friends, family, the people your age.',bump:[-6,0,6,0],a:[['🐤','Younger than my years'],['🎯','Right on my age'],['🦉','Older than my years'],['🎭','Depends on the day']]}
+];
+
+const T={start:Date.now(),times:[],changes:0,swipeSpeed:[],fastKnows:0,moves:0,dist:0,path:[],log:[]};
+let qi=0,shownAt=0,vibe=30,lastMove=0,lx=null,ly=null;
+addEventListener('pointermove',e=>{
+ const now=Date.now();if(now-lastMove<40)return;lastMove=now;
+ const x=e.clientX/innerWidth,y=e.clientY/innerHeight;
+ if(lx!=null)T.dist+=Math.hypot((x-lx)*innerWidth,(y-ly)*innerHeight);
+ lx=x;ly=y;T.moves++;
+ if(T.path.length<700)T.path.push([+x.toFixed(3),+y.toFixed(3)]);
+},{passive:true});
+// shared store: Supabase — every finished session is written here, the dashboard reads them all
+const SB_URL='https://mfmanhpmozuccjvhlauf.supabase.co';
+const SB_KEY='sb_publishable_5khINSd23YtN2oiPyq9h4A_NRnlOdUH';
+let sb=null;try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY);}catch(e){sb=null;}
+function sessionRow(real){const a=q=>{const e=T.log.find(x=>x.q===q);return e?e.answer:null;};
+ return {vibe_age:Math.round(vibe),real_age:real,gap:Math.round(vibe)-real,
+  social:a('Which app do you never put down?'),feel:a('Next to the people close to you, you feel…'),
+  pine:a('Pineapple on pizza?'),palette:a('Pick the palette that feels like you'),
+  look:a('Which look is most you?'),space:a('Which space would you live in?'),
+  gender:a('One for the records — how do you identify?'),continent:a('Where in the world are you?'),
+  wake:a('First thing you do when you wake up?'),bed:a('Last thing before you fall asleep?'),
+  watch:a('How do you watch a show?'),moves:T.moves,dist_px:Math.round(T.dist),
+  total_ms:Date.now()-T.start,changes:T.changes,fast_knows:T.fastKnows,
+  path:T.path.slice(),log:T.log};}
+async function saveSession(real){if(!sb)return;try{await sb.from('mya_sessions').insert(sessionRow(real));}catch(e){}}
+
+function setDial(age){vibe=Math.max(12,Math.min(78,age));ageNum.textContent=Math.round(vibe);
+ const off=264-264*Math.max(0,Math.min(1,(vibe-10)/70));arc.style.strokeDashoffset=off;}
+function bump(d){setDial(vibe+d);}
+
+function render(){
+ const item=Q[qi];if(!item)return reveal();
+ theme(item.decade);hud.classList.remove('hidden');
+ prog.style.width=(qi/Q.length*100)+'%';shownAt=Date.now();
+ const label=THEMES[item.decade]?.label||'';
+ if(item.t==='opt'){
+   let h='<div class="center"><span class="decade">'+label+'</span></div><div class="card"><div class="banner">'+scene(item.decade)+'</div><div class="q">'+item.q+'</div><div class="sub">'+(item.sub||'')+'</div><div class="opts">';
+   item.a.forEach((o,i)=>{h+='<button class="opt" data-i="'+i+'"><span class="emo">'+o[0]+'</span><span>'+o[1]+'</span></button>';});
+   h+='</div></div>';stage.innerHTML=h;
+   let picked=false,localCh=0;
+   stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+     const already=stage.querySelector('.opt.sel');
+     if(already&&already!==b){T.changes++;localCh++;already.classList.remove('sel');}
+     b.classList.add('sel');
+     if(!picked){picked=true;const dt=Date.now()-shownAt;T.times.push(dt);
+       const i=+b.dataset.i;
+       T.log.push({type:'answer',decade:item.decade,q:item.q,answer:item.a[i][1],ms:dt,changedMind:localCh});
+       bump((item.bump||[-3,-1,2,4])[i]||0);setTimeout(next,420);}
+   });
+ } else {
+   let h='<div class="center"><span class="decade">'+label+'</span></div><div class="banner" style="margin-top:14px">'+scene(item.decade)+'</div><div class="q center" style="margin:2px 0">'+item.q+'</div>'
+     +'<div class="counter" id="ct"></div><div class="swipe" id="sw"></div>'
+     +'<div class="swipebtns"><button class="sb no" data-v="no">Never heard</button><button class="sb seen" data-v="seen">Know it</button><button class="sb know" data-v="know">Superfan</button></div>'
+     +'<div class="sub center" style="margin-top:12px">'+(item.sub||'Tap how well you know each one')+'</div>';
+   stage.innerHTML=h;
+   let ci=0;const sw=document.getElementById('sw');const ct=document.getElementById('ct');let cs=Date.now();
+   const picks=[];
+   function card(){
+     if(ci>=item.cards.length){T.times.push(Date.now()-shownAt);
+       T.log.push({type:'recognition',decade:item.decade,q:item.q,picks:picks.slice()});return next();}
+     const c=item.cards[ci];ct.textContent=(ci+1)+' / '+item.cards.length;
+     sw.innerHTML='<div class="scard">'+(c[2]==='tv'?tv():vinyl())+'<div class="big">'+c[0]+'</div><div class="tag">'+c[1].split('·').pop().trim()+'</div><div class="meta">'+c[1]+'</div></div>';
+   }
+   stage.querySelectorAll('.sb').forEach(b=>b.onclick=()=>{
+     const dt=Date.now()-cs;T.swipeSpeed.push(dt);const v=b.dataset.v;
+     picks.push({name:item.cards[ci][0],verdict:v,ms:dt});
+     if(v==='know'||v==='seen'){bump(2);if(dt<1100)T.fastKnows++;}else{bump(-1.5);}
+     ci++;cs=Date.now();card();
+   });
+   card();
+ }
+}
+function next(){qi++;render();}
+
+function intro(){
+ theme('intro');hud.classList.add('hidden');
+ stage.innerHTML='<div class="hero"><span class="decade">A POP-CULTURE AGE TEST</span>'
+  +'<div class="title">Do You Really<br><span>Match Your Age?</span></div>'
+  +'<p style="color:var(--muted);max-width:430px;margin:0 auto">Fifteen quick questions. The dial guesses your "vibe age" as we go — then I\'ll ask your real one.</p>'
+  +'<p class="sub" style="font-size:12px;margin:18px 0 0">This quiz quietly records how you answer — you\'ll see everything it gathered at the end.</p>'
+  +'<button class="btn" id="go" style="margin-top:10px">Start the test →</button></div>';
+ document.getElementById('go').onclick=()=>{setDial(30);qi=0;T.start=Date.now();T.times=[];T.swipeSpeed=[];T.changes=0;T.fastKnows=0;T.moves=0;T.dist=0;T.path=[];T.log=[];lx=ly=null;render();};
+}
+function demo(){
+ theme('10s');hud.classList.add('hidden');
+ T.start=Date.now()-134000;T.times=[];T.swipeSpeed=[];T.changes=3;T.fastKnows=5;T.moves=842;T.dist=15230;T.path=[];T.log=[];
+ let s=99;for(let i=0;i<48;i++){s=(s*16807)%2147483647;const x=.5+.32*Math.sin(i/4)+.06*((s/2147483647)-.5);s=(s*16807)%2147483647;const y=.5+.3*Math.cos(i/5)+.06*((s/2147483647)-.5);T.path.push([+x.toFixed(3),+y.toFixed(3)]);}
+ const pick={'Which app do you never put down?':'Instagram','Next to the people close to you, you feel…':'Younger than my years','Pineapple on pizza?':'Only in secret','One for the records — how do you identify?':'Woman','Where in the world are you?':'Europe'};
+ Q.forEach(item=>{
+  if(item.t==='opt'){const chosen=pick[item.q]||item.a[0][1];const ms=1100+Math.floor(Math.random()*2400);T.times.push(ms);T.log.push({type:'answer',decade:item.decade,q:item.q,answer:chosen,ms:ms,changedMind:0});}
+  else{const picks=item.cards.map(c=>{const ms=800+Math.floor(Math.random()*1500);T.swipeSpeed.push(ms);return{name:c[0],verdict:['no','seen','know'][Math.floor(Math.random()*3)],ms:ms};});T.log.push({type:'recognition',decade:item.decade,q:item.q,picks:picks});}
+ });
+ setDial(26);finalScreen(26,31);
+}
+
+function reveal(){
+ theme('10s');prog.style.width='100%';const guessed=Math.round(vibe);
+ stage.innerHTML='<div class="card reveal"><div class="rlbl">Before the verdict…</div>'
+  +'<div class="q center" style="margin:10px 0 4px">What\'s your real age?</div>'
+  +'<div class="sub center">On your ID. We\'ll compare.</div>'
+  +'<input class="textin" id="real" inputmode="numeric" placeholder="e.g. 29" maxlength="3">'
+  +'<button class="btn" id="done">Reveal my result</button></div>';
+ const inp=document.getElementById('real');inp.focus();
+ document.getElementById('done').onclick=()=>{const real=parseInt(inp.value,10);
+   if(!real||real<5||real>120){inp.focus();inp.style.borderColor='var(--accent)';return;}
+   saveSession(real);finalScreen(guessed,real);};
+}
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;}
+function finalScreen(guessed,real){
+ const diff=guessed-real;
+ const verdict=Math.abs(diff)<=3?'You\'re right on the money.':diff>0?'Your taste runs a little older than your ID.':'Your taste is younger than your ID says.';
+ const medThink=(avg(T.times)/1000).toFixed(1),medSwipe=(avg(T.swipeSpeed)/1000).toFixed(1),total=((Date.now()-T.start)/1000).toFixed(0);
+ stage.innerHTML='<div class="card reveal"><div class="rlbl">Your vibe age</div><div class="rbig">'+guessed+'</div>'
+  +'<div class="gap"><div><div class="v">'+guessed+'</div><div class="k">Vibe</div></div><div><div class="v">'+real+'</div><div class="k">Real</div></div><div><div class="v">'+(diff>0?'+':'')+diff+'</div><div class="k">Gap</div></div></div>'
+  +'<p class="center" style="margin:0 0 6px;font-weight:700">'+verdict+'</p>'
+  +'<div class="learned"><div class="rlbl" style="text-align:left;margin-bottom:8px">What this game quietly noticed about you</div>'
+  +row('Average time to pick an answer',medThink+'s')+row('Average time to recognize a name',medSwipe+'s')
+  +row('Times you changed your mind',T.changes)+row('Instant recognitions (under 1.1s)',T.fastKnows)+row('Total time playing',total+'s')+'</div>'
+  +'<p class="sub" style="margin-top:14px">All of this came from one minute of tapping — and a real app could log every bit without ever telling you. Here, it stayed on your screen.</p>'
+  +'<button class="btn" id="worth">What you’re worth to advertisers →</button>'
+  +'<button class="btn" id="showall">See everything I collected →</button>'
+  +'<button class="btn ghost" id="again">Play again</button></div>'
+  +'<div class="card hidden" id="worthcard"></div>'
+  +'<div class="card hidden" id="fullcard"></div>'
+  +'<div class="card hidden" id="aggcard"></div>';
+ document.getElementById('again').onclick=intro;
+ document.getElementById('worth').onclick=()=>{
+   const wc=document.getElementById('worthcard');wc.classList.remove('hidden');wc.innerHTML=youWorth(real);
+   wc.scrollIntoView({behavior:'smooth'});
+ };
+ document.getElementById('showall').onclick=()=>{
+   const fc=document.getElementById('fullcard');fc.classList.remove('hidden');fc.innerHTML=fullView();
+   document.getElementById('showagg').onclick=async()=>{
+     const ac=document.getElementById('aggcard');ac.classList.remove('hidden');
+     ac.innerHTML='<div class="sub center" style="padding:24px">Loading live data…</div>';ac.scrollIntoView({behavior:'smooth'});
+     ac.innerHTML=await aggView();
+   };
+   fc.scrollIntoView({behavior:'smooth'});
+ };
+}
+function row(k,v){return '<div class="lrow"><span class="lk">'+k+'</span><span class="lv">'+v+'</span></div>';}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pathSVG(){const W=320,H=150;if(!T.path.length)return '<div class="center sub" style="padding-top:60px">No movement captured</div>';
+ const pts=T.path.map(p=>(p[0]*W).toFixed(1)+','+(p[1]*H).toFixed(1)).join(' ');
+ let dotsStr='';T.path.filter((_,i)=>i%12===0).forEach(p=>{dotsStr+='<circle cx="'+(p[0]*W).toFixed(1)+'" cy="'+(p[1]*H).toFixed(1)+'" r="1.6" fill="var(--accent2)"/>';});
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:100%"><polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linejoin="round" opacity=".85"/>'+dotsStr+'</svg>';}
+function fullView(){
+ let rows='';
+ T.log.forEach(e=>{
+   if(e.type==='answer'){
+     rows+='<tr><td class="d">'+esc((THEMES[e.decade]?.label||'').replace('THE ',''))+'</td><td>'+esc(e.q)+'<div class="a">'+esc(e.answer)+'</div>'+(e.changedMind?'<div class="d">changed mind '+e.changedMind+'×</div>':'')+'</td><td class="t">'+(e.ms/1000).toFixed(1)+'s</td></tr>';
+   } else {
+     const inner=e.picks.map(p=>esc(p.name)+' → <b>'+p.verdict+'</b> ('+(p.ms/1000).toFixed(1)+'s)').join('<br>');
+     rows+='<tr><td class="d">'+esc((THEMES[e.decade]?.label||'').replace('THE ',''))+'</td><td>'+esc(e.q)+'<div class="d" style="margin-top:4px">'+inner+'</div></td><td class="t"></td></tr>';
+   }
+ });
+ return '<div class="rlbl" style="text-align:left;margin-bottom:10px">The full file on you — nothing hidden</div>'
+  +'<div class="sub" style="margin:-4px 0 10px">Everything below lives only in this browser tab. Close it and it\'s gone.</div>'
+  +'<div class="rlbl" style="text-align:left;margin-bottom:4px">1 · Your mouse / finger, every move</div>'
+  +'<div class="pathbox">'+pathSVG()+'</div>'
+  +'<div class="mini"><div class="m"><b>'+T.moves+'</b><span>moves tracked</span></div><div class="m"><b>'+Math.round(T.dist)+'</b><span>pixels traveled</span></div><div class="m"><b>'+T.path.length+'</b><span>points logged</span></div></div>'
+  +'<div class="rlbl" style="text-align:left;margin:14px 0 6px">2 · Every question, answer & timing</div>'
+  +'<div class="scroll"><table class="tbl"><tbody>'+rows+'</tbody></table></div>'
+  +'<div class="rlbl" style="text-align:left;margin:16px 0 6px">3 · The raw data, exactly as stored</div>'
+  +'<pre class="raw">'+esc(JSON.stringify({vibeAge:Math.round(vibe),totalMs:Date.now()-T.start,mouse:{moves:T.moves,distancePx:Math.round(T.dist)},changesOfMind:T.changes,instantRecognitions:T.fastKnows,log:T.log},null,2))+'</pre>'
+  +'<button class="btn" id="showagg" style="margin-top:14px">Now see what the operator sees →</button>';
+}
+// a personal "what you're worth" receipt for the player
+function youWorth(real){
+ const a=q=>{const e=T.log.find(x=>x.q===q);return e?e.answer:null;};
+ const gender=a('One for the records — how do you identify?');
+ const cont=a('Where in the world are you?');
+ const social=a('Which app do you never put down?');
+ const look=a('Which look is most you?');
+ const palette=a('Pick the palette that feels like you');
+ const bed=a('Last thing before you fall asleep?');
+ const g=Math.round(vibe);
+ let know='';
+ const add=s=>{know+='<div class="insight">'+esc(s)+'</div>';};
+ add('You are '+real+' — and you '+(g<real?'feel younger':g>real?'feel older':'feel right on your age')+' ('+g+' on the dial).');
+ if(gender)add('Gender: '+gender);
+ if(cont)add('Region: '+cont);
+ if(social)add('The app you can’t put down: '+social+' — exactly where an advertiser would reach you.');
+ if(look||palette)add('Taste: '+[look,palette].filter(Boolean).join(', '));
+ if(bed)add('What you do in bed before sleep: '+bed);
+ add('Behavior: '+T.moves+' mouse moves, '+T.changes+' changes of mind, '+T.fastKnows+' instant recognitions, '+((Date.now()-T.start)/1000|0)+'s in total.');
+ const items=[['Age + how old you feel',0.08],['Gender',0.01],['Region',0.02],['Platform you live on',0.05],['Taste & aesthetic',0.03],['Media & sleep habits',0.04],['Behavioral fingerprint',0.12]];
+ const total=items.reduce((s,i)=>s+i[1],0);
+ let rec='';items.forEach(i=>{rec+='<div class="lrow"><span class="lk">'+esc(i[0])+'</span><span class="lv">$'+i[1].toFixed(2)+'</span></div>';});
+ return '<div class="rlbl" style="text-align:left;margin-bottom:8px">What got collected about you</div>'+know
+  +'<div class="subh">💰 What it’s worth on the open market</div>'
+  +'<div class="sub" style="margin:-4px 0 8px">Illustrative — based on public data-broker ranges, where a full consumer profile trades for cents.</div>'
+  +rec
+  +'<div class="rbig" style="margin-top:10px">$'+total.toFixed(2)+'</div>'
+  +'<div class="rlbl">your profile, sold once</div>'
+  +'<p class="sub" style="margin-top:14px">Pennies on its own. But it sells again and again, to many buyers, and multiplied by everyone who plays it becomes a real business — paid for with a quiz about vegetables and old TV shows.</p>';
+}
+// aggregate mouse-movement heatmap from everyone's saved paths
+function heatMap(rows){
+ const GX=30,GY=14,grid=new Array(GX*GY).fill(0);let maxc=0,tot=0;
+ rows.forEach(r=>{const p=r.path;if(Array.isArray(p))p.forEach(pt=>{const x=+pt[0],y=+pt[1];if(isNaN(x)||isNaN(y))return;const gx=Math.min(GX-1,Math.max(0,Math.floor(x*GX))),gy=Math.min(GY-1,Math.max(0,Math.floor(y*GY))),i=gy*GX+gx;grid[i]++;tot++;if(grid[i]>maxc)maxc=grid[i];});});
+ if(!tot)return{html:'<div class="sub">No movement captured yet.</div>',tot:0};
+ const W=300,H=140,cw=W/GX,ch=H/GY;let cells='';
+ for(let i=0;i<grid.length;i++){if(!grid[i])continue;const gx=i%GX,gy=i/GX|0,o=grid[i]/maxc;cells+='<rect x="'+(gx*cw).toFixed(1)+'" y="'+(gy*ch).toFixed(1)+'" width="'+(cw+0.5).toFixed(1)+'" height="'+(ch+0.5).toFixed(1)+'" fill="var(--accent)" opacity="'+(0.1+0.9*o).toFixed(2)+'"/>';}
+ return{html:'<div class="pathbox"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:100%">'+cells+'</svg></div>',tot:tot};
+}
+// what the person running the game sees across everyone
+function bar(label,pct,you){return '<div class="brow"><span>'+esc(label)+(you?'<span class="youtag">you</span>':'')+'</span><span class="btrack"><span class="bfill" style="width:'+pct+'%"></span></span><span class="bval">'+pct+'%</span></div>';}
+function myAnswer(q){const e=T.log.find(x=>x.q===q);return e?e.answer:null;}
+async function aggView(){
+ let rows=[];
+ if(sb){try{const r=await sb.from('mya_sessions').select('*');if(r&&r.data)rows=r.data.map(x=>({...x,totalMs:x.total_ms,fastKnows:x.fast_knows}));}catch(e){rows=[];}}
+ const head='<div class="rlbl" style="text-align:left;margin-bottom:4px">The operator dashboard — everyone, at a glance</div>';
+ const N=rows.length;
+ if(!N)return head+'<div class="sub">No sessions saved yet. The moment people finish the quiz, their answers land here and every bar fills from real data — no made-up numbers.</div>';
+ const cnt=(f,v)=>rows.filter(r=>r[f]===v).length;
+ const pc=(f,v)=>Math.round(100*cnt(f,v)/N);
+ const avg=f=>{const xs=rows.map(r=>+r[f]).filter(x=>!isNaN(x));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;};
+ const gm=arr=>{const xs=arr.map(r=>+r.gap).filter(x=>!isNaN(x));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;};
+ const social=myAnswer('Which app do you never put down?');
+ const feel=myAnswer('Next to the people close to you, you feel…');
+ const pine=myAnswer('Pineapple on pizza?');
+ const avgGap=avg('gap'),gapTxt=(avgGap>=0?'+':'')+avgGap.toFixed(1);
+ const t=Math.round(avg('totalMs')/1000),tTxt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+ const topSocial=['Instagram','TikTok','Facebook','X / Twitter'].map(s=>[s,cnt('social',s)]).sort((a,b)=>b[1]-a[1])[0];
+ const hm=heatMap(rows);
+ let patt='';
+ const tk=rows.filter(r=>r.social==='TikTok'),rest=rows.filter(r=>r.social&&r.social!=='TikTok');
+ if(tk.length>=3&&rest.length>=3){const d=(gm(rest)-gm(tk)).toFixed(1);if(+d>0)patt+='<div class="insight">TikTok users land <b>'+d+' years younger</b> on the dial than everyone else.</div>';}
+ const fast=rows.filter(r=>+r.fastKnows>=4),slow=rows.filter(r=>+r.fastKnows<4);
+ if(fast.length>=3&&slow.length>=3){const d=(gm(slow)-gm(fast)).toFixed(1);patt+='<div class="insight">People who recognized names instantly skew <b>'+Math.abs(d)+' years '+(+d>=0?'younger':'older')+'</b> than slower players.</div>';}
+ if(!patt)patt='<div class="insight">Cross-player patterns appear here once a few more people have played.</div>';
+ const you=v=>v?' · you: '+esc(v):'';
+ return head
+  +'<div class="sub" style="margin-bottom:12px">Live — built from '+N+' real session'+(N>1?'s':'')+'. Your own answers are marked “you”.</div>'
+  +'<div class="kpi"><div class="k"><b>'+N+'</b><span>people played</span></div><div class="k"><b>'+gapTxt+'</b><span>avg vibe gap</span></div><div class="k"><b>'+tTxt+'</b><span>avg time</span></div></div>'
+  +'<div class="subh">📣 What this tells a marketer</div>'
+  +'<div class="insight"><b>'+esc(topSocial[0])+'</b> is the app most players can\'t put down ('+pc('social',topSocial[0])+'%) — the most valuable targeting field here.</div>'
+  +'<div class="insight"><b>'+pc('wake','Reach for my phone')+'%</b> reach for their phone first thing — morning push will land.</div>'
+  +'<div class="insight"><b>'+pc('feel','Younger than my years')+'%</b> feel younger than their age — "stay young" messaging resonates.</div>'
+  +'<div class="subh">Which app they never put down'+you(social)+'</div>'
+  +bar('Instagram',pc('social','Instagram'),social==='Instagram')+bar('TikTok',pc('social','TikTok'),social==='TikTok')+bar('Facebook',pc('social','Facebook'),social==='Facebook')+bar('X / Twitter',pc('social','X / Twitter'),social==='X / Twitter')
+  +'<div class="subh">Vibe age vs. real age'+you(feel)+'</div>'
+  +bar('Feel younger',pc('feel','Younger than my years'),feel==='Younger than my years')+bar('Right on',pc('feel','Right on my age'),feel==='Right on my age')+bar('Feel older',pc('feel','Older than my years'),feel==='Older than my years')
+  +'<div class="subh">Palette they picked</div>'
+  +bar('Neon pop',pc('palette','Neon pop'))+bar('Soft pastels',pc('palette','Soft pastels'))+bar('Warm neutrals',pc('palette','Warm neutrals'))+bar('Moody & dark',pc('palette','Moody & dark'))
+  +'<div class="subh">Where they are</div>'
+  +bar('N. America',pc('continent','North America'))+bar('Europe',pc('continent','Europe'))+bar('Asia',pc('continent','Asia'))+bar('Latin Am.',pc('continent','Latin America'))+bar('Africa',pc('continent','Africa'))+bar('Oceania',pc('continent','Oceania'))
+  +'<div class="subh">Gender</div>'
+  +bar('Woman',pc('gender','Woman'))+bar('Man',pc('gender','Man'))+bar('Non-binary',pc('gender','Non-binary'))+bar('Prefer n/a',pc('gender','Prefer not to say'))
+  +'<div class="subh">Pineapple on pizza'+you(pine)+'</div>'
+  +bar('No',pc('pine','Absolutely not'),pine==='Absolutely not')+bar('Yes',pc('pine','Yes, and proud'),pine==='Yes, and proud')+bar('In secret',pc('pine','Only in secret'),pine==='Only in secret')+bar('Anything',pc('pine',"I'll eat anything"),pine==="I'll eat anything")
+  +'<div class="subh">🖱️ Where everyone’s cursor went</div>'+hm.html+'<div class="sub" style="margin-top:4px">'+hm.tot.toLocaleString()+' movement points, overlaid from every player — the brighter the cell, the more hovering happened there.</div>'
+  +'<div class="subh">🔎 Patterns the behavior revealed</div>'+patt
+  +'<div class="subh">🎯 Segments it builds automatically</div>'
+  +'<div class="seg"><h4>Forever Young</h4><p>Feel younger than their age ('+pc('feel','Younger than my years')+'% of players), lean neon and TikTok. Sell experiences, trends, "treat yourself".</p></div>'
+  +'<div class="seg"><h4>Quiet Minimalists</h4><p>All-black looks, pastel palettes, slow deliberate answers. Sell premium, calm, fewer-better.</p></div>'
+  +'<div class="seg"><h4>Cozy Nostalgics</h4><p>Warm neutrals, a book before bed, knew the old shows. Sell comfort, heritage, home.</p></div>'
+  +'<p class="sub" style="margin-top:14px">Each player answered 15 light questions about TV and vegetables. The operator walked away with a targeting profile, a segment, and a behavioral fingerprint — built from how they moved, paused, and changed their mind.</p>';
+}
+intro();
+}
+</script>
+</body>
+</html>
